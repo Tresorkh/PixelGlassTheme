@@ -25,11 +25,9 @@ jobs:
         with:
           gradle-version: '8.6'
 
-      - name: Verify Gradle version
-        run: gradle --version
-
-      - name: Generate Android project files
+      - name: Generate Android project and build APK
         run: |
+          set -e
           mkdir -p app/src/main/java/com/pixelglass/theme
 
           cat > settings.gradle << 'EOF'
@@ -58,9 +56,9 @@ jobs:
           EOF
 
           cat > gradle.properties << 'EOF'
-          org.gradle.jvmargs=-Xmx2048m
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
-          android.enableJetifier=true
+          android.nonTransitiveRClass=true
           EOF
 
           cat > app/build.gradle << 'EOF'
@@ -72,7 +70,7 @@ jobs:
               compileSdk 34
               defaultConfig {
                   applicationId "com.pixelglass.theme"
-                  minSdk 26
+                  minSdk 29
                   targetSdk 34
                   versionCode 1
                   versionName "1.0"
@@ -472,8 +470,8 @@ jobs:
           }
           EOF
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+          gradle --version
+          gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk PixelGlassTheme.apk
@@ -488,5 +486,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: PixelGlassTheme APK
+          name: PixelGlassTheme APK v1.0.${{ github.run_number }}
           files: PixelGlassTheme.apk
