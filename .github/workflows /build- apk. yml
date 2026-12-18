@@ -20,16 +20,25 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
+
       - name: Setup Gradle 8.6
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.6'
 
-      - name: Generate Android project and build APK
+      - name: Generate Android project files and build APK
         run: |
           set -e
           mkdir -p app/src/main/java/com/pixelglass/theme
 
+          # 1. Créer local.properties pour pointer vers le SDK Android
+          printf 'sdk.dir=%s\n' "${ANDROID_HOME:-/usr/local/lib/android/sdk}" > local.properties
+
+          # 2. Générer les fichiers de configuration Gradle
           cat > settings.gradle << 'EOF'
           pluginManagement {
               repositories {
@@ -107,6 +116,7 @@ jobs:
           </manifest>
           EOF
 
+          # 3. Générer le code source Java (le code complet de MainActivity.java)
           cat > app/src/main/java/com/pixelglass/theme/MainActivity.java << 'EOF'
           package com.pixelglass.theme;
 
@@ -470,7 +480,7 @@ jobs:
           }
           EOF
 
-          gradle --version
+          # 4. Lancer la compilation
           gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
